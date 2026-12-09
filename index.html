@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>무효 클레임차트 요청</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#16202E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="무효차트">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
@@ -51,6 +59,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .mine a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-variant-numeric:tabular-nums}
 .mine a:hover{background:#F5F7F9}
 .mine .mdate{color:var(--ink-2);font-size:13px;margin-left:6px}
+.app{margin-top:36px;padding:14px 16px;background:#F3F5F8;font-size:14px;color:var(--ink-2);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.app b{color:var(--ink);font-weight:600}
+.app p{margin:0;flex:1 1 16em}
+.app button{font-size:14px;padding:10px 14px}
+.app button.ghost{padding:10px 4px;font-size:13px}
 .chip{font-size:13px;padding:3px 9px;border:1.5px solid currentColor;white-space:nowrap;color:var(--ink-2)}
 .chip.pending,.chip.approved{color:var(--wait)}
 .chip.running,.chip.choose{color:var(--mark)}
@@ -201,6 +214,11 @@ details.live-old summary{cursor:pointer;font:600 15px/1.4 var(--serif);margin-to
     <div class="mine" id="mine" hidden>
       <h2>내 요청 <small class="mdate">요청자 이름으로 찾은 최근 요청</small></h2>
       <div id="mineList"></div>
+    </div>
+    <div class="app" id="app" hidden>
+      <p id="appText"></p>
+      <button type="button" id="appInstall" hidden>앱으로 설치</button>
+      <button type="button" class="ghost" id="appClose">닫기</button>
     </div>
   </section>
 
@@ -635,6 +653,37 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+
+// 휴대폰 홈 화면에 추가 안내 (이미 앱으로 열었거나 닫기를 누르면 보이지 않음)
+{
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const mobile = ios || /Android|Mobile/.test(ua);
+  let installEvt = null;
+  const show = html => {
+    if (standalone || store.get("appHintClosed", false)) return;
+    $("appText").innerHTML = html; $("app").hidden = false;
+  };
+  if (mobile) {
+    show(ios
+      ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Safari 아래쪽의 공유 버튼 → ‘홈 화면에 추가’를 누르세요."
+      : "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> 브라우저 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요.");
+  }
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); installEvt = e;
+    show("<b>이 페이지를 앱으로 설치할 수 있습니다.</b> 홈 화면이나 바탕 화면에서 바로 열립니다.");
+    $("appInstall").hidden = false;
+  });
+  $("appInstall").onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch {}
+    installEvt = null; $("app").hidden = true;
+  };
+  $("appClose").onclick = () => { store.set("appHintClosed", true); $("app").hidden = true; };
+  window.addEventListener("appinstalled", () => { $("app").hidden = true; });
+}
 </script>
 </body>
 </html>

@@ -59,6 +59,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .mine a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-variant-numeric:tabular-nums}
 .mine a:hover{background:#F5F7F9}
 .mine .mdate{color:var(--ink-2);font-size:13px;margin-left:6px}
+.lk{margin-top:12px;font-size:14px;padding:12px 16px;background:var(--sheet);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--rule)}
+.lk:hover{background:#F5F7F9}
 .app{margin-top:36px;padding:14px 16px;background:#F3F5F8;font-size:14px;color:var(--ink-2);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
 .app b{color:var(--ink);font-weight:600}
 .app p{margin:0;flex:1 1 16em}
@@ -209,10 +211,12 @@ details.live-old summary{cursor:pointer;font:600 15px/1.4 var(--serif);margin-to
         <label for="who">요청자</label>
         <input id="who" autocomplete="name" maxlength="40" placeholder="이름 (필수)" required aria-required="true">
         <p class="hint" id="whoHint" hidden>요청자 이름을 적어 주세요.</p>
+        <button type="button" class="lk" id="lookup">이름으로 내 요청 기록만 보기</button>
       </div>
     </form>
     <div class="mine" id="mine" hidden>
       <h2>내 요청 <small class="mdate">요청자 이름으로 찾은 최근 요청</small></h2>
+      <p class="hint" id="mineMsg" hidden></p>
       <div id="mineList"></div>
     </div>
     <div class="app" id="app" hidden>
@@ -309,14 +313,28 @@ function remember(id, number) {
   h.unshift({ id, number });
   store.set("mine", h.slice(0, 10));
 }
-async function renderMine() {
+async function renderMine(explicit) {
   const who = $("who").value.trim();
+  if (explicit === true && !who) { $("whoHint").hidden = false; $("who").classList.add("bad"); $("who").focus(); return; }
   const byId = new Map();
+  let failed = false;
   if (who) {
-    try { (await rpc("list_my_requests", { p_requester: who }) || []).forEach(r => byId.set(r.id, r)); } catch {}
+    if (explicit === true) { $("lookup").disabled = true; $("lookup").textContent = "찾는 중…"; }
+    try { (await rpc("list_my_requests", { p_requester: who }) || []).forEach(r => byId.set(r.id, r)); } catch { failed = true; }
+    if (explicit === true) { $("lookup").disabled = false; $("lookup").textContent = "이름으로 내 요청 기록만 보기"; }
   }
   const rows = [...byId.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 20);
-  $("mine").hidden = !rows.length;
+  const msg = $("mineMsg");
+  if (explicit === true) {
+    msg.textContent = failed ? "지금은 기록을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요."
+      : rows.length ? "" : `‘${who}’ 이름으로 최근 60일 안에 한 요청이 없습니다. 요청할 때 적은 이름과 똑같이 적었는지 확인해 주세요.`;
+    msg.hidden = !msg.textContent;
+    $("mine").hidden = false;
+    if (rows.length) $("mine").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else {
+    msg.hidden = true;
+    $("mine").hidden = !rows.length;
+  }
   $("mineList").innerHTML = rows.map(r => {
     const t = r.target;
     const label = t ? `${t.cc} ${t.doc_no}` : r.number;
@@ -324,7 +342,8 @@ async function renderMine() {
   }).join("");
 }
 let mineTimer = null;
-$("who").addEventListener("input", () => { clearTimeout(mineTimer); mineTimer = setTimeout(renderMine, 600); });
+$("who").addEventListener("input", () => { clearTimeout(mineTimer); mineTimer = setTimeout(() => renderMine(), 600); });
+$("lookup").onclick = () => { clearTimeout(mineTimer); renderMine(true); };
 
 $("req").addEventListener("submit", async e => {
   e.preventDefault();

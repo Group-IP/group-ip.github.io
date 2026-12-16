@@ -688,11 +688,11 @@ route();
     if (standalone || store.get("appHintClosed", false)) return;
     $("appText").innerHTML = html; $("app").hidden = false;
   };
-  if (mobile) {
-    show(ios
-      ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Safari 아래쪽의 공유 버튼 → ‘홈 화면에 추가’를 누르세요."
-      : "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> 브라우저 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요.");
-  }
+  show(ios
+    ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Safari 아래쪽의 공유 버튼 → ‘홈 화면에 추가’를 누르세요. (카카오톡 등 안에서 열었다면 Safari로 다시 여세요)"
+    : mobile
+    ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> 브라우저 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요."
+    : "<b>이 페이지를 앱으로 설치할 수 있습니다.</b> Chrome·Edge 주소창 오른쪽의 설치 아이콘, 또는 메뉴 → ‘앱 설치’를 누르세요.");
   window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault(); installEvt = e;
     show("<b>이 페이지를 앱으로 설치할 수 있습니다.</b> 홈 화면이나 바탕 화면에서 바로 열립니다.");

@@ -1,0 +1,15 @@
+{
+  "name": "무효차트 승인",
+  "short_name": "차트승인",
+  "description": "무효 클레임차트 요청을 승인·반려합니다. 담당자 전용.",
+  "lang": "ko",
+  "start_url": "./approve.html",
+  "scope": "./approve.html",
+  "display": "standalone",
+  "background_color": "#E3E7EC",
+  "theme_color": "#16202E",
+  "icons": [
+    { "src": "approve-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "approve-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

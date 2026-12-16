@@ -207,9 +207,11 @@ load();
   let evt = null;
   const closed = () => { try { return localStorage.getItem("appHintClosedApprove") === "1"; } catch { return false; } };
   const show = html => { if (standalone || closed()) return; $("appText").innerHTML = html; $("app").hidden = false; };
-  if (mobile) show(ios
-    ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Safari 아래쪽 공유 버튼 → ‘홈 화면에 추가’를 누르세요."
-    : "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Chrome 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요.");
+  show(ios
+    ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Safari 아래쪽 공유 버튼 → ‘홈 화면에 추가’를 누르세요. (카카오톡 등 안에서 열었다면 Safari로 다시 여세요)"
+    : mobile
+    ? "<b>홈 화면에 추가하면 앱처럼 쓸 수 있습니다.</b> Chrome 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요."
+    : "<b>이 화면을 앱으로 설치할 수 있습니다.</b> Chrome·Edge 주소창 오른쪽의 설치 아이콘, 또는 메뉴 → ‘앱 설치’(‘차트승인’으로 저장)를 누르세요.");
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); evt = e; show("<b>이 화면을 앱으로 설치할 수 있습니다.</b>"); $("appInstall").hidden = false; });
   $("appInstall").onclick = async () => { if (!evt) return; evt.prompt(); try { await evt.userChoice; } catch {} evt = null; $("app").hidden = true; };
   $("appClose").onclick = () => { try { localStorage.setItem("appHintClosedApprove", "1"); } catch {} $("app").hidden = true; };

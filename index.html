@@ -316,6 +316,9 @@ function remember(id, number) {
 async function renderMine(explicit) {
   const who = $("who").value.trim();
   if (explicit === true && !who) { $("whoHint").hidden = false; $("who").classList.add("bad"); $("who").focus(); return; }
+  if (explicit === true && who.length < 2) {
+    $("mineMsg").textContent = "이름을 두 글자 이상 적어 주세요."; $("mineMsg").hidden = false; $("mine").hidden = false; $("mineList").innerHTML = ""; return;
+  }
   const byId = new Map();
   let failed = false;
   if (who) {
@@ -327,7 +330,7 @@ async function renderMine(explicit) {
   const msg = $("mineMsg");
   if (explicit === true) {
     msg.textContent = failed ? "지금은 기록을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요."
-      : rows.length ? "" : `‘${who}’ 이름으로 최근 60일 안에 한 요청이 없습니다. 요청할 때 적은 이름과 똑같이 적었는지 확인해 주세요.`;
+      : rows.length ? "" : `‘${who}’ 이(가) 들어간 이름으로 최근 60일 안에 한 요청이 없습니다. 요청할 때 적은 이름을 확인해 주세요.`;
     msg.hidden = !msg.textContent;
     $("mine").hidden = false;
     if (rows.length) $("mine").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -338,7 +341,8 @@ async function renderMine(explicit) {
   $("mineList").innerHTML = rows.map(r => {
     const t = r.target;
     const label = t ? `${t.cc} ${t.doc_no}` : r.number;
-    return `<a href="#${esc(r.id)}"><span>${esc(label)}<small class="mdate"> ${r.created_at ? when(r.created_at) : ""}</small></span><span class="chip ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></a>`;
+    const other = r.requester && r.requester.trim().toLowerCase() !== who.toLowerCase() ? ` · ${esc(r.requester)}` : "";
+    return `<a href="#${esc(r.id)}"><span>${esc(label)}<small class="mdate"> ${r.created_at ? when(r.created_at) : ""}${other}</small></span><span class="chip ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></a>`;
   }).join("");
 }
 let mineTimer = null;
